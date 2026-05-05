@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Biometric SSH Bridge</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.1.0/css/xterm.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.1.0/lib/xterm.js"></script>
+</head>
+<body style="background: #1a1a1a; color: white; font-family: sans-serif; padding: 20px;">
+
+    <div id="login-box">
+        <h2>SSH Biometric Login</h2>
+        <input type="text" id="user" placeholder="Username" style="display:block; margin: 10px 0;">
+        <input type="text" id="ip" placeholder="IP Address" style="display:block; margin: 10px 0;">
+        <input type="password" id="pass" placeholder="Password" style="display:block; margin: 10px 0;">
+        <button onclick="startAuth()" style="padding: 10px 20px; cursor:pointer;">Bag degetul & Connect</button>
+    </div>
+
+    <div id="terminal" style="display:none; margin-top: 20px;"></div>
+
+    <script>
+        const term = new Terminal({ cursorBlink: true, theme: { background: '#000' }});
+
+        async function startAuth() {
+            const sshData = {
+                username: document.getElementById('user').value,
+                ip: document.getElementById('ip').value,
+                password: document.getElementById('pass').value
+            };
+
+            // 1. Trimitem datele la server
+            await fetch('/prepare-ssh/', {
+                method: 'POST',
+                body: JSON.stringify(sshData),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            });
+
+            // 2. ACTIVĂM SENZORUL REAL (Hardware)
+            try {
+                const challenge = new Uint8Array(32);
+                window.crypto.getRandomValues(challenge);
+
+                const options = {
+                    publicKey: {
+                        challenge: challenge,
+                        rp: { name: "SSH Bridge" },
+                        user: {
+                            id: Uint8Array.from("user123", c => c.charCodeAt(0)),
+                            name: "user@ssh",
+                            displayName: "SSH User"
+                        },
+                        pubKeyCredParams: [{ alg: -7, type: "public-key" }],
+                        authenticatorSelection: { authenticatorAttachment: "platform" }, // Cere amprenta/PIN-ul telefonului
+                        timeout: 60000
+                    }
+                };
+
+                // Aici apare dialogul nativ de Android/iOS
+                await navigator.credentials.create(options);
+
+                // 3. Dacă a trecut de deget, verificăm biometric
+                const verify = await fetch('/verify-biometric/');
+                if (verify.ok) {
+                    launchTerminal();
+                }
+            } catch (err) {
+                alert("Eroare Biometrică: " + err.message);
+            }
+        }
+
+        function launchTerminal() {
+            document.getElementById('login-box').style.display = 'none';
+            document.getElementById('terminal').style.display = 'block';
+            term.open(document.getElementById('terminal'));
+
+            const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+            const socket = new WebSocket(protocol + window.location.host + '/ws/shell/');
+
+            socket.onmessage = (ev) => term.write(ev.data);
+            term.onData(data => socket.send(data));
+        }
+    </script>
+</body>
+</html>

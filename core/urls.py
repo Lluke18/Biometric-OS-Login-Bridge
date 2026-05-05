@@ -16,7 +16,11 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from terminal import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', views.index),
+    path('prepare-ssh/', views.prepare_ssh),
+    path('verify-biometric/', views.verify_biometric),
 ]

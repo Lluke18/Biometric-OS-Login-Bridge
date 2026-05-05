@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-9f$w6uup9%g2skm3rd$ewus$-73_qc4jul6(waxk4(pl=-17t5
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['taunt-lucrative-acquire.ngrok-free.dev' , 'localhost' , '127.0.0.1']
 
 
 # Application definition
@@ -119,3 +119,19 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# core/settings.py
+
+# Permite ngrok-ului să trimită date către Django
+ALLOWED_HOSTS = ['*'] 
+
+# Spune-i lui Django că link-ul tău ngrok e sigur
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.ngrok-free.app',
+    'https://*.ngrok-free.dev' # depinde ce extensie ai la ngrok
+]
+
+# Setări vitale pentru cookie-uri pe HTTPS (ngrok)
+SESSION_COOKIE_SAMESITE = 'None'
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
